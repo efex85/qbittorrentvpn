@@ -5,8 +5,8 @@ A self-maintained continuation of `binhex/arch-qbittorrentvpn`, which binhex is
 retiring ([announcement](https://github.com/binhex/documentation/blob/master/docker/various/ARCHIVE.md)).
 **His images are to be removed from the registry on 1 March 2027.**
 
-Environment variables, ports, `/config` and `/data` work as before, because the
-runtime scripts are unchanged.
+Environment variables, ports, `/config` and `/data` work as before. The only change
+to the runtime scripts is listed under "Differences from upstream".
 
 ## 1. Back up what you have now
 
@@ -106,6 +106,7 @@ You are now the maintainer.
 | Shared scripts stored in `scripts/` | The build no longer clones `binhex/scripts` |
 | `base/root/install.sh` and `scripts/docker/refresh.sh` edited | Needed for the above |
 | New workflow and `tests/smoke.sh` | Replace binhex's shared workflow and test runner |
+| `app/nobody/qbittorrent.sh` handles the `[WebUI]` settings section | qBittorrent 5.3 moved these settings ([upstream PR #380](https://github.com/binhex/arch-qbittorrentvpn/pull/380) by voc0der, not merged upstream) |
 | amd64 only in the workflow | The sources for arm64 are kept, but nothing builds it |
 
 `git diff <first commit> -- base vpn app scripts` shows every edit to imported code.
