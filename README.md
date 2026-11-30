@@ -93,8 +93,8 @@ You are now the maintainer.
 - A failed build publishes nothing, so your last good image stays in place. Every
   build also gets a dated tag you can roll back to.
 - Builds still download from Arch Linux mirrors, GitHub (`dumb-init`,
-  `microsocks`) and crates.io (`boringtun-cli`). Versions are not pinned, so an
-  upstream change can break a build.
+  `microsocks`) and crates.io (`boringtun-cli`). Only `dumb-init` is pinned (see
+  `base/root/install.sh`), so an upstream change can break a build.
 - VPN providers change their APIs. PIA and ProtonVPN port forwarding logic lives in
   `vpn/local/tools.sh`.
 
@@ -105,6 +105,7 @@ You are now the maintainer.
 | Three images merged into one multi-stage `Dockerfile` | No dependency on `arch-base` or `arch-int-vpn` images |
 | Shared scripts stored in `scripts/` | The build no longer clones `binhex/scripts` |
 | `base/root/install.sh` and `scripts/docker/refresh.sh` edited | Needed for the above |
+| `dumb-init` pinned to 1.2.5 and checksum verified | Upstream downloads the latest release unchecked, so a bad download can produce an image that cannot start |
 | New workflow and `tests/smoke.sh` | Replace binhex's shared workflow and test runner |
 | `app/nobody/qbittorrent.sh` handles the `[WebUI]` settings section | qBittorrent 5.3 moved these settings ([upstream PR #380](https://github.com/binhex/arch-qbittorrentvpn/pull/380) by voc0der, not merged upstream) |
 | amd64 only in the workflow | The sources for arm64 are kept, but nothing builds it |

@@ -216,21 +216,23 @@ usermod --expiredate= nobody
 # set shell for user nobody
 chsh -s /bin/bash nobody
 
-# find latest dumb-init release tag from github
-curl --connect-timeout 5 --max-time 600 --retry 5 --retry-delay 0 --retry-max-time 60 -o "/tmp/dumbinit_release_tag" -L "https://github.com/Yelp/dumb-init/releases"
-dumbinit_release_tag=$(grep -P -o -m 1 '(?<=/Yelp/dumb-init/releases/tag/)[^"]+' < /tmp/dumbinit_release_tag)
-
-# remove first character 'v' from string, used for url to download binary
-dumbinit_release_tag_strip="${dumbinit_release_tag#?}"
+# dumb-init, used to do graceful exit when docker stop issued and correct reaping of zombie processes.
+# the version is pinned and the download is verified, to upgrade change the version and both checksums
+# (see 'sha256sums' on the release page at https://github.com/Yelp/dumb-init/releases)
+dumbinit_version="1.2.5"
 
 if [[ "${TARGETARCH}" == "arm64" ]]; then
 	dumbinit_arch="aarch64"
+	dumbinit_sha256="b7d648f97154a99c539b63c55979cd29f005f88430fb383007fe3458340b795e"
 else
 	dumbinit_arch="x86_64"
+	dumbinit_sha256="e874b55f3279ca41415d290c512a7ba9d08f98041b28ae7c2acb19a545f1c4df"
 fi
 
-# download dumb-init, used to do graceful exit when docker stop issued and correct reaping of zombie processes.
-curl --connect-timeout 5 --max-time 600 --retry 5 --retry-delay 0 --retry-max-time 60 -o "/usr/bin/dumb-init" -L "https://github.com/Yelp/dumb-init/releases/download/${dumbinit_release_tag}/dumb-init_${dumbinit_release_tag_strip}_${dumbinit_arch}" && chmod +x "/usr/bin/dumb-init"
+# a failed download or a wrong checksum stops the build
+curl --fail --connect-timeout 5 --max-time 600 --retry 5 --retry-delay 0 --retry-max-time 60 -o "/usr/bin/dumb-init" -L "https://github.com/Yelp/dumb-init/releases/download/v${dumbinit_version}/dumb-init_${dumbinit_version}_${dumbinit_arch}"
+echo "${dumbinit_sha256}  /usr/bin/dumb-init" | sha256sum -c -
+chmod +x "/usr/bin/dumb-init"
 
 # build scripts
 ####
