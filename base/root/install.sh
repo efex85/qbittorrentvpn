@@ -235,27 +235,17 @@ curl --connect-timeout 5 --max-time 600 --retry 5 --retry-delay 0 --retry-max-ti
 # build scripts
 ####
 
-refresh_script_name='refresh.sh'
-refresh_filepath="/tmp/${refresh_script_name}"
-github_url="https://raw.githubusercontent.com/binhex/scripts/refs/heads/master/scripts/docker/${refresh_script_name}"
+# the build scripts are part of this project (folder 'scripts/' in the repository)
+# and are copied into place here, upstream cloned them from github.com/binhex/scripts
+mkdir -p /usr/local/bin/system/scripts
+cp -a /bootstrap/scripts/. /usr/local/bin/system/scripts/
+chmod -R 755 /usr/local/bin/system/scripts
 
-# remove refresh script if it exists
-rm -f "${refresh_filepath}"
-
-# download build scripts from github
-curl --connect-timeout 5 --max-time 600 --retry 5 --retry-delay 0 --retry-max-time 60 -o "${refresh_filepath}" -L "${github_url}"
-
-chmod +x "${refresh_filepath}"
-
-# execute script to git clone all scripts from repository
-eval "${refresh_filepath}"
+# installs git, as upstream did
+/usr/local/bin/system/scripts/docker/refresh.sh
 
 # set scripts path and permissions
 ####
-
-# note '/usr/local/bin/system' holds a git checkout of the scripts repository, so do
-# not recursively chmod it - changing the tracked file modes makes the checkout dirty
-# which then blocks 'git pull' in refresh.sh, leaving images with stale scripts
 
 create_root_paths='/usr/local/bin/system /usr/local/bin/run'
 
