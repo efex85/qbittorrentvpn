@@ -18,7 +18,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # not ubuntu-latest: the AppArmor profile for wg-quick on Ubuntu 26.04 hosts also applies
+    # inside containers and stops it reading /config/wireguard, so the WireGuard test cannot run
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - name: Checkout
