@@ -1,0 +1,17 @@
+name: release latest from main
+
+# Started by hand only: Actions > release latest from main > Run workflow.
+# Builds the 'main' branch from scratch, runs the smoke test and, only if it passes,
+# publishes ':latest' and a dated 'latest-YYYYMMDD-N' tag.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  release:
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: main

@@ -1,20 +1,29 @@
 name: build
 
+# Test builds: every push to a branch other than 'main', and weekly on the default branch.
+# 'main' is only built by hand, see release.yml, which calls this workflow.
 on:
   push:
     branches:
       - '**'
+      - '!main'
   schedule:
     # weekly rebuild to pick up new Arch Linux packages (Mondays, 03:23 UTC)
     - cron: '23 3 * * 1'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch to build instead of the one that started the run
+        required: true
+        type: string
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ inputs.ref || github.ref_name }}
 
 jobs:
   build:
@@ -25,24 +34,32 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - name: Work out image name and tags
         id: names
         shell: bash
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
         run: |
+          branch="${REQUESTED_REF:-${GITHUB_REF_NAME}}"
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/qbittorrentvpn"
-          release="$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
           # 'main' publishes 'latest', any other branch publishes its own name
-          if [[ "${GITHUB_REF_NAME}" == "main" ]]; then
+          if [[ "${branch}" == "main" ]]; then
+            if [[ -z "${REQUESTED_REF}" ]]; then
+              echo "::error::Build 'main' with the 'release latest from main' workflow"
+              exit 1
+            fi
             channel="latest"
           else
-            channel="$(printf '%s' "${GITHUB_REF_NAME}" | tr -c 'A-Za-z0-9_.-' '-')"
-            release="${channel}-${release}"
+            channel="$(printf '%s' "${branch}" | tr -c 'A-Za-z0-9_.-' '-')"
           fi
           {
             echo "image=${image}"
             echo "channel=${channel}"
-            echo "release=${release}"
+            echo "release=${channel}-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+            echo "revision=$(git rev-parse HEAD)"
           } >> "${GITHUB_OUTPUT}"
 
       - name: Set up Docker Buildx
@@ -60,7 +77,7 @@ jobs:
             RELEASETAG=${{ steps.names.outputs.release }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ steps.names.outputs.revision }}
             org.opencontainers.image.licenses=GPL-3.0
 
       - name: Smoke test
